@@ -229,6 +229,18 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - agent分布: event 53.3k / qa 37.6k / summary 28.8k / topic 20.3k / sentiment 19.6k
 - [ ] 下一步：LLaMA-Factory训练配置 + AutoDL租卡启动训练
 
+### 2026-06-15
+- [x] 方案审计（多维评审）+ 数据修复，开训前的3个拦路问题已解决：
+  - **B1 QA零评估**：BAAI按key确定性切出1,475条做qa held-out进eval（此前eval无qa，最值钱的RAG/长文本能力无法度量before/after）
+  - **B2 sentiment混格式**：FINNSP（负面主体识别，本质NER抽取）从sentiment改归event；sentiment现为纯3分类（积极/消极/中性），修复"输出格式稳定性"卖点
+  - **I3 跨集泄漏**：存eval前减去train的(instruction+input)，剔除181条train/eval重合（其中105条输出全同，集中在sentiment）
+  - **清理**：删除DISC-FIN死代码（仅100行样例×4、从未被预处理引用、含乱码）及raw样例文件
+- [x] 重跑产出：finsight_train.jsonl **158,252条** / finsight_eval.jsonl **16,419条**
+  - train agent分布: event 57.3k / qa 36.2k / summary 28.8k / topic 20.3k / sentiment 15.6k
+  - eval agent分布: event 7.1k / summary 3.6k / topic 2.3k / sentiment 1.9k / qa 1.5k（5个agent全覆盖）
+  - 复检：sentiment纯3分类✓、train/eval重合0✓
+- [ ] 下一步：写真实train_config.yaml（删cfgpt_540k残留、train_on_prompt:false、接eval split）+ AutoDL租卡启动训练
+
 ---
 
 ## 参考资源
