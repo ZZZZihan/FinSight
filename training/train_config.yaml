@@ -46,7 +46,6 @@ bf16: true
 ddp_timeout: 180000000
 
 ### eval
-eval_dataset: finsight_eval
-per_device_eval_batch_size: 4
-eval_strategy: steps
-eval_steps: 500
+# 训练期不做周期eval:评估集1.6万条,每500步全量eval会触发~59次,
+# 每次数分钟,会让训练时长翻数倍。before/after评估改用训练后独立脚本跑一次。
+eval_strategy: "no"
