@@ -1,0 +1,51 @@
+# FinSight — Qwen2.5-7B LoRA 微调配置 (LLaMA-Factory)
+# 启动: llamafactory-cli train training/train_config.yaml
+# 数据: data/processed/finsight_train.jsonl (158,252) / finsight_eval.jsonl (16,419)
+
+### model
+model_name_or_path: Qwen/Qwen2.5-7B-Instruct
+trust_remote_code: true
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target: q_proj,k_proj,v_proj,o_proj   # 与 PLAN 叙事一致;追求效果可改 all
+train_on_prompt: false                      # 只在 response 上算 loss,屏蔽指令
+
+### dataset
+dataset_dir: ./training                      # dataset_info.json 所在目录
+dataset: finsight_train
+template: qwen
+cutoff_len: 2048                             # 样本总长已在预处理截到 <4000 字符
+overwrite_cache: true
+preprocessing_num_workers: 16
+dataloader_num_workers: 4
+
+### output
+output_dir: ./output/fin-qwen25-7b-lora
+logging_steps: 20
+save_steps: 500
+save_total_limit: 3
+plot_loss: true
+overwrite_output_dir: true
+report_to: none                              # 需要可视化改 swanlab
+
+### train
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4               # 有效 batch = 16
+learning_rate: 5.0e-5
+num_train_epochs: 3.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+ddp_timeout: 180000000
+
+### eval
+eval_dataset: finsight_eval
+per_device_eval_batch_size: 4
+eval_strategy: steps
+eval_steps: 500

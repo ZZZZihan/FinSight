@@ -239,7 +239,8 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - train agent分布: event 57.3k / qa 36.2k / summary 28.8k / topic 20.3k / sentiment 15.6k
   - eval agent分布: event 7.1k / summary 3.6k / topic 2.3k / sentiment 1.9k / qa 1.5k（5个agent全覆盖）
   - 复检：sentiment纯3分类✓、train/eval重合0✓
-- [ ] 下一步：写真实train_config.yaml（删cfgpt_540k残留、train_on_prompt:false、接eval split）+ AutoDL租卡启动训练
+- [x] 写真实训练配置 training/：dataset_info.json（注册两个jsonl）+ train_config.yaml（指向finsight_train、train_on_prompt:false、接eval_dataset、qwen模板）+ train.sh一键启动
+- [ ] 下一步：AutoDL租A100、装LLaMA-Factory、跑train.sh启动训练（挂机12-20h）；挂机期间并行开发Week2（RAG+Agent，本机Ollama调试）
 
 ---
 

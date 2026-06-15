@@ -1,0 +1,18 @@
+{
+  "finsight_train": {
+    "file_name": "../data/processed/finsight_train.jsonl",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
+  },
+  "finsight_eval": {
+    "file_name": "../data/processed/finsight_eval.jsonl",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
+  }
+}
