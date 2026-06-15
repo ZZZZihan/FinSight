@@ -28,15 +28,16 @@ dataloader_num_workers: 4
 ### output
 output_dir: ./output/fin-qwen25-7b-lora
 logging_steps: 20
-save_steps: 500
+save_steps: 500                              # 每500步存checkpoint(~3min),抢占被回收最多丢这点
 save_total_limit: 3
 plot_loss: true
-overwrite_output_dir: true
+overwrite_output_dir: false                  # 保留checkpoint,支持断点续跑(抢占式必须)
 report_to: none                              # 需要可视化改 swanlab
 
 ### train
-per_device_train_batch_size: 4
-gradient_accumulation_steps: 4               # 有效 batch = 16
+per_device_train_batch_size: 2               # 4090 24G安全档:7B权重已占~15G
+gradient_accumulation_steps: 8               # 有效 batch = 16(与bs=4等价,不影响效果)
+gradient_checkpointing: true                 # 省显存换~20%速度,24G必开
 learning_rate: 5.0e-5
 num_train_epochs: 3.0
 lr_scheduler_type: cosine
