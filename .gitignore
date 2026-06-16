@@ -1,7 +1,14 @@
 # Python
 .venv/
+.venv-merge/
 __pycache__/
 *.pyc
+
+# 本地合并用的 base 权重 / 中间产物（大，不进 git）
+.models/
+
+# 评估运行日志（临时）
+training/eval_run.log
 
 # 数据文件（太大，不进git，用download脚本重新获取）
 data/raw/
