@@ -5,8 +5,12 @@
 """
 from .base import Agent
 
+# 微调模型:按 before/after 验收结论(training/EVAL_REPORT.md),结构化任务用微调,
+# qa 退化故保留 base。实测微调在这些 JSON schema prompt 上合法率 12/12,无"对齐税"。
+FT = "finsight-qwen"
+
 EVENT = Agent(
-    name="event", label="事件检测",
+    name="event", label="事件检测", model=FT,
     system=(
         "你是金融事件抽取专家。从给定的研报/新闻/公告文本中抽取关键金融事件。"
         "事件类型如:业绩预告、并购重组、监管处罚、股东增减持、融资、产品发布、风险警示等。"
@@ -17,7 +21,7 @@ EVENT = Agent(
 )
 
 SENTIMENT = Agent(
-    name="sentiment", label="情感分析",
+    name="sentiment", label="情感分析", model=FT,
     system=(
         "你是金融情感分析专家。判断文本对相关标的/市场的整体情感倾向,"
         "只能是三类之一:积极、消极、中性。"
@@ -27,7 +31,7 @@ SENTIMENT = Agent(
 )
 
 SUMMARY = Agent(
-    name="summary", label="摘要生成",
+    name="summary", label="摘要生成", model=FT,
     system=(
         "你是金融摘要专家。为给定文本生成简洁、专业、保留关键数字的中文摘要。"
         "只输出 JSON,格式:"
@@ -36,7 +40,7 @@ SUMMARY = Agent(
 )
 
 TOPIC = Agent(
-    name="topic", label="主题分解",
+    name="topic", label="主题分解", model=FT,
     system=(
         "你是金融文本主题分解专家。识别文本所属行业、核心主题标签和关键实体。"
         "只输出 JSON,格式:"

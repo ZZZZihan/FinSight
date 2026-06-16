@@ -125,9 +125,10 @@ finsight/
 ### Week 3 — LangGraph编排 + FastAPI接口
 > 目标：完整流程端到端跑通
 
-- [ ] **3.1** 设计LangGraph State结构（输入/中间结果/最终输出）
-- [ ] **3.2** 实现 `graph/workflow.py`：状态机编排，4Agent并行
-- [ ] **3.3** 集成微调后的模型权重（训练完成后）
+- [x] **3.1** 设计LangGraph State结构（`graph/workflow.py:FinState`，含 analyses reducer 累加并行结果）
+- [x] **3.2** 实现 `graph/workflow.py`：router 条件路由 → 4Agent并行扇出 → synthesis 汇总；qa 走问答流
+- [x] **3.3** 集成微调权重：先做 before/after 验收(`training/EVAL_REPORT.md`)，按结论**分任务路由**——
+  event/sentiment/summary/topic 绑 `finsight-qwen`，qa 退化故保留 base（`agents/analysts.py:FT`）
 - [ ] **3.4** 实现 `api/main.py`：
   - `POST /analyze`（上传PDF分析）
   - `POST /chat`（多轮问答）
@@ -256,7 +257,13 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - `embed.py` 向量化(可配置模型)、`indexer.py` 分块+ChromaDB持久化(自算向量,不走Chroma默认embedder)、`retriever.py` BM25(jieba)+语义 **RRF融合**、`seed_corpus.py` 种子金融知识、`demo.py` 端到端测试
   - **检索质量踩坑→修复**:初用 nomic-embed-text 中文检索差(把正确的PB排到最后),换 **bge-m3**(中文SOTA,1024维,对齐PLAN的BGE选型)后 Top-3 = PE→PB→现金流 正确;QA答案被检索内容grounding✓
   - 依赖:chromadb 1.5.9 + rank-bm25 + jieba(均有 py3.14 wheel,无需 torch)
-- [ ] 下一步：Week3 用 LangGraph 把 analyze() 串行编排改为并行状态机 + 接 FastAPI；Week2 2.3 真实研报PDF入库 + before/after 评估待模型可服务时补
+- [x] **微调模型验收闸门**（本机服务化 + before/after 评估）：
+  - 服务化：peft 合并 LoRA→全量权重 → llama.cpp `convert_hf_to_gguf.py` 转 GGUF → `ollama create --quantize q4_K_M` → `finsight-qwen`（踩坑：Ollama 自带 safetensors 转换器对 transformers 5.x 有 bug 会 segfault，改用 llama.cpp 官方脚本解决）
+  - 评估 `training/evaluate.py`：held-out 分层抽样每 agent 120 条，同 prompt/解码/精度，按任务选指标
+  - **结论（`training/EVAL_REPORT.md`）**：微调赢结构化任务（sentiment 准确率 0.275→0.742、解析失败 61→0；topic/event/summary ROUGE 大涨），但 **qa LLM-judge 仅 20.8% 胜率（退化）** → **按任务路由模型**
+  - 教训：ROUGE 与 LLM-judge 背离（qa ROUGE 微涨但 judge 跌），开放生成必须看 judge
+- [x] **Week3 LangGraph 编排落地**（`graph/workflow.py`）：router 条件路由 + 4Agent 并行扇出 + synthesis 汇总；实测微调在 agent JSON prompt 上合法率 12/12（无"对齐税"），按验收结论绑定模型；`graph/demo.py` 冒烟通过（文档流并行 4.5s、问答流走 base）
+- [ ] 下一步：Week3 接 FastAPI（3.4/3.5）；Week2 2.3 真实研报PDF入库；给 RAG 补 Ragas 评估
 
 ---
 

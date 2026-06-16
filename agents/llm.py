@@ -10,11 +10,14 @@ OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL = "qwen2.5:7b-instruct"
 
 
-def chat(system: str, user: str, *, json_mode: bool = False,
+def chat(system: str, user: str, *, model: str | None = None, json_mode: bool = False,
          temperature: float = 0.2, timeout: int = 120) -> str:
-    """单轮对话。json_mode=True 时让 Ollama 强制返回合法 JSON。"""
+    """单轮对话。json_mode=True 时让 Ollama 强制返回合法 JSON。
+
+    model=None 时用默认 MODEL;按 agent 路由不同模型时由调用方传入(见验收结论)。
+    """
     payload = {
-        "model": MODEL,
+        "model": model or MODEL,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},

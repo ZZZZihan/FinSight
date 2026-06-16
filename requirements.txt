@@ -1,9 +1,11 @@
-# FinSight 运行依赖(Agent 层 + RAG 层)
+# FinSight 运行依赖(Agent 层 + RAG 层 + LangGraph 编排)
 # 模型走本机 Ollama,不经 pip:
-#   ollama pull qwen2.5:7b-instruct   # LLM(微调上线后换 LoRA 合并模型)
+#   ollama pull qwen2.5:7b-instruct   # base(qa/router)
 #   ollama pull bge-m3                 # 中文向量(1024维)
+#   finsight-qwen                      # LoRA 微调模型(本地合并导入,见 training/EVAL_REPORT.md)
 requests>=2.32
 chromadb>=1.5            # 向量库
 rank-bm25>=0.2           # BM25 词法检索
 jieba>=0.42             # 中文分词
+langgraph>=1.2          # 多 Agent 状态机编排
 # numpy 由 chromadb 依赖带入
