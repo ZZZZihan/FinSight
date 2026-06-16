@@ -99,28 +99,28 @@ finsight/
 ### Week 1 — 数据处理 + 训练启动
 > 目标：把训练任务挂上AutoDL，边跑边开发其他模块
 
-- [ ] **1.1** 申请AutoDL账号，租A100 40GB实例
+- [x] **1.1** 租GPU实例（改用compshare RTX4090 24G 抢占式，非AutoDL A100，省成本）
 - [x] **1.2** 下载数据集（FinCUGE 13.8万 + BAAI金融 12.2万 + DISC-FIN样例）
 - [x] **1.3** 数据探索：查看各任务类型样本格式和分布
 - [x] **1.4** 编写预处理脚本：清洗（字段错位/乱码）+ 统一Alpaca格式
 - [x] **1.5** 构建训练集（15.97万条训练 + 1.51万条评估）
-- [ ] **1.6** 安装LLaMA-Factory，配置train_config.yaml
-- [ ] **1.7** 启动训练任务（挂机，预计12-20小时）
+- [x] **1.6** 安装LLaMA-Factory（v0.9.3，py3.10兼容），配置train_config.yaml
+- [x] **1.7** 启动并完成训练（RTX4090，15h38m，3 epoch，train_loss 0.98）
 - [x] **1.8** 提交data/目录代码到GitHub
 
 ### Week 2 — RAG模块 + 单Agent实现
 > 目标：RAG链路跑通，各Agent可独立测试
 
-- [ ] **2.1** 实现 `rag/indexer.py`：PDF解析 → 分块 → BGE向量化 → ChromaDB存储
-- [ ] **2.2** 实现 `rag/retriever.py`：BM25 + 语义混合检索
-- [ ] **2.3** 收集10-20份公开研报PDF放入knowledge_base/
-- [ ] **2.4** 实现 `agents/router.py`：意图分类（文档分析 vs 问答）
-- [ ] **2.5** 实现 `agents/event_agent.py`：事件检测
-- [ ] **2.6** 实现 `agents/sentiment_agent.py`：情感分析
-- [ ] **2.7** 实现 `agents/summary_agent.py`：摘要生成
-- [ ] **2.8** 实现 `agents/topic_agent.py`：主题分解
-- [ ] **2.9** 实现 `agents/qa_agent.py`：RAG问答
-- [ ] **2.10** 各Agent单元测试
+- [x] **2.1** 实现 `rag/indexer.py`：分块 → bge-m3向量化 → ChromaDB存储（PDF解析待2.3补）
+- [x] **2.2** 实现 `rag/retriever.py`：BM25(jieba) + 语义 RRF混合检索
+- [~] **2.3** 知识库:当前用 `seed_corpus.py` 种子金融知识跑通链路；真实研报PDF入库待补
+- [x] **2.4** 实现 `agents/router.py`：意图分类（文档分析 vs 问答）
+- [x] **2.5** 事件检测Agent（`analysts.py:EVENT`，并入声明式 Agent 基类）
+- [x] **2.6** 情感分析Agent（`analysts.py:SENTIMENT`，纯3分类）
+- [x] **2.7** 摘要生成Agent（`analysts.py:SUMMARY`）
+- [x] **2.8** 主题分解Agent（`analysts.py:TOPIC`）
+- [x] **2.9** 问答Agent（`analysts.py:QA`，已接 RAG：`HybridRetriever.context()` → `QA.run(q, context=...)`，见 rag/demo.py）
+- [x] **2.10** Agent冒烟测试（`agents/demo.py`，路由+5Agent全通过）
 
 ### Week 3 — LangGraph编排 + FastAPI接口
 > 目标：完整流程端到端跑通
@@ -240,7 +240,23 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - eval agent分布: event 7.1k / summary 3.6k / topic 2.3k / sentiment 1.9k / qa 1.5k（5个agent全覆盖）
   - 复检：sentiment纯3分类✓、train/eval重合0✓
 - [x] 写真实训练配置 training/：dataset_info.json（注册两个jsonl）+ train_config.yaml（指向finsight_train、train_on_prompt:false、接eval_dataset、qwen模板）+ train.sh一键启动
-- [ ] 下一步：AutoDL租A100、装LLaMA-Factory、跑train.sh启动训练（挂机12-20h）；挂机期间并行开发Week2（RAG+Agent，本机Ollama调试）
+- [x] 改用 **compshare RTX4090 24G 抢占式**（非AutoDL A100，省成本）：conda py310、LLaMA-Factory v0.9.3（py3.10兼容）、tar-over-ssh传仓库+数据、断点续跑应对回收
+
+### 2026-06-16
+- [x] **LoRA训练完成**（compshare RTX4090 24G 抢占式，全程~¥20）
+  - 29673/29673步（3 epoch跑满）、train_runtime **15:38:48**、train_loss **0.9804**（近期per-step ~0.88-0.98，从初始~2.4收敛）
+  - 关键调参：bs=2 × grad_accum=8（有效16）+ gradient_checkpointing，24G显存稳定占~22.6G；训练期关周期eval（1.6万评估集每500步全量会让时长翻倍，改训练后独立脚本）
+- [x] **adapter安全拉回本地并校验**：output/fin-qwen25-7b-lora/，16文件逐一 **sha256 远端==本地**；safetensors头校验224张量（q/k/v/o×28层×A/B）、r=16/alpha=32、base Qwen2.5-7B吻合
+- [x] **释放抢占实例停止计费**（spot不支持关机不收费，唯有删除）；详见 TEARDOWN_RECORD.md
+- [x] **Week2 Agent层落地**（本机 Ollama / qwen2.5:7b-instruct 调试，无新增依赖，纯 requests 调 REST + format:json 强制结构化）：
+  - `agents/llm.py` 统一 LLM 客户端（换微调模型只改此处）、`base.py` Agent基类（调用+JSON解析+兜底）
+  - `analysts.py` 5个Agent声明（提示词对齐微调任务）、`router.py` 意图路由（doc_analysis/qa）、`__init__.py:analyze()` 串行编排
+  - `demo.py` 冒烟测试通过：路由分类正确；事件/情感/摘要/主题/QA 全部 ok=true、JSON稳定
+- [x] **Week2 RAG链路落地**（rag/ 模块，本机 Ollama 向量化,零 torch 依赖）：
+  - `embed.py` 向量化(可配置模型)、`indexer.py` 分块+ChromaDB持久化(自算向量,不走Chroma默认embedder)、`retriever.py` BM25(jieba)+语义 **RRF融合**、`seed_corpus.py` 种子金融知识、`demo.py` 端到端测试
+  - **检索质量踩坑→修复**:初用 nomic-embed-text 中文检索差(把正确的PB排到最后),换 **bge-m3**(中文SOTA,1024维,对齐PLAN的BGE选型)后 Top-3 = PE→PB→现金流 正确;QA答案被检索内容grounding✓
+  - 依赖:chromadb 1.5.9 + rank-bm25 + jieba(均有 py3.14 wheel,无需 torch)
+- [ ] 下一步：Week3 用 LangGraph 把 analyze() 串行编排改为并行状态机 + 接 FastAPI；Week2 2.3 真实研报PDF入库 + before/after 评估待模型可服务时补
 
 ---
 

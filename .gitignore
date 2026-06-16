@@ -12,5 +12,8 @@ data/processed/
 *.gguf
 output/
 
+# 向量库持久化
+rag/.chroma/
+
 # 系统
 .DS_Store
