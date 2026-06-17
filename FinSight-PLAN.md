@@ -129,12 +129,10 @@ finsight/
 - [x] **3.2** 实现 `graph/workflow.py`：router 条件路由 → 4Agent并行扇出 → synthesis 汇总；qa 走问答流
 - [x] **3.3** 集成微调权重：先做 before/after 验收(`training/EVAL_REPORT.md`)，按结论**分任务路由**——
   event/sentiment/summary/topic 绑 `finsight-qwen`，qa 退化故保留 base（`agents/analysts.py:FT`）
-- [ ] **3.4** 实现 `api/main.py`：
-  - `POST /analyze`（上传PDF分析）
-  - `POST /chat`（多轮问答）
-  - `POST /upload`（上传研报到知识库）
-- [ ] **3.5** 接口异步处理 + 流式输出
-- [ ] **3.6** 端到端集成测试
+- [x] **RAG 接进图的 qa 节点**：qa 流未显式给 context 时自动走 `HybridRetriever` 混合检索注入,返回答案 + 来源
+- [x] **3.4** 实现 `api/main.py`：`/health` + `POST /analyze`(文档分析) + `POST /chat`(RAG问答,带来源) + `POST /upload`(入库,刷新检索器)
+- [x] **3.5** 接口异步处理(同步图调用经 FastAPI 线程池并发) + 流式输出(`POST /chat/stream`,`chat_stream` 逐块)
+- [x] **3.6** 端到端集成测试:5 接口实测通过(含上传后即时可检索、流式逐块到达)
 
 ### Week 4 — 前端 + 评估 + 收尾
 > 目标：可展示的完整Demo，GitHub可直接运行
@@ -263,7 +261,10 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - **结论（`training/EVAL_REPORT.md`）**：微调赢结构化任务（sentiment 准确率 0.275→0.742、解析失败 61→0；topic/event/summary ROUGE 大涨），但 **qa LLM-judge 仅 20.8% 胜率（退化）** → **按任务路由模型**
   - 教训：ROUGE 与 LLM-judge 背离（qa ROUGE 微涨但 judge 跌），开放生成必须看 judge
 - [x] **Week3 LangGraph 编排落地**（`graph/workflow.py`）：router 条件路由 + 4Agent 并行扇出 + synthesis 汇总；实测微调在 agent JSON prompt 上合法率 12/12（无"对齐税"），按验收结论绑定模型；`graph/demo.py` 冒烟通过（文档流并行 4.5s、问答流走 base）
-- [ ] 下一步：Week3 接 FastAPI（3.4/3.5）；Week2 2.3 真实研报PDF入库；给 RAG 补 Ragas 评估
+- [x] **Week3 FastAPI 接口层落地**（`api/main.py`）：RAG 接进图的 qa 节点(自动检索+返回来源)；
+  `/health` `/analyze` `/chat` `/chat/stream`(流式) `/upload`(入库即刷新检索器) 五接口端到端实测通过;
+  全请求统一经 LangGraph 执行,同步图调用走 FastAPI 线程池并发;新增依赖 fastapi+uvicorn
+- [ ] 下一步：Week4 Gradio 前端 + README + 部署；Week2 2.3 真实研报PDF入库；给 RAG 补 Ragas 评估
 
 ---
 

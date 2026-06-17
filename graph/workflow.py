@@ -15,6 +15,23 @@ from langgraph.graph import StateGraph, START, END
 
 from agents import route
 from agents.analysts import AGENTS, DOC_ANALYSTS, QA
+from rag import HybridRetriever, KnowledgeBase
+
+# 检索器单例:首次用时加载已持久化的知识库并建 BM25(小库,一次性);
+# 知识库变更(上传新文档)后调 refresh_retriever() 重建。
+_retriever = None
+
+
+def get_retriever():
+    global _retriever
+    if _retriever is None:
+        _retriever = HybridRetriever(KnowledgeBase())
+    return _retriever
+
+
+def refresh_retriever():
+    global _retriever
+    _retriever = None
 
 
 class FinState(TypedDict, total=False):
@@ -25,6 +42,7 @@ class FinState(TypedDict, total=False):
     analyses: Annotated[list, operator.add]    # 并行分析结果(reducer 累加)
     report: dict                               # synthesis 汇总产物
     answer: dict                               # qa 回答
+    sources: list                              # qa 检索到的来源(doc_id+score)
 
 
 # ---------------- 节点 ----------------
@@ -44,7 +62,17 @@ def make_analyst_node(name: str):
 
 
 def qa_node(state: FinState) -> dict:
-    return {"answer": QA.run(state["text"], context=state.get("context"))}
+    """问答流:未显式给 context 时,自动走 RAG 混合检索注入。"""
+    ctx = state.get("context")
+    sources = []
+    if ctx is None:
+        try:
+            hits = get_retriever().retrieve(state["text"], k=4)
+            sources = [{"doc_id": h["meta"].get("doc_id"), "score": h["score"]} for h in hits]
+            ctx = "\n\n".join(f"[{h['meta'].get('doc_id')}] {h['text']}" for h in hits) or None
+        except Exception:
+            ctx = None   # 知识库不可用/为空时退化为无检索问答
+    return {"answer": QA.run(state["text"], context=ctx), "sources": sources}
 
 
 def synthesis_node(state: FinState) -> dict:
