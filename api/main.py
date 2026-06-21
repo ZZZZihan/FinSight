@@ -31,7 +31,8 @@ class AnalyzeReq(BaseModel):
 
 class ChatReq(BaseModel):
     question: str
-    context: str | None = None   # 显式给则跳过 RAG 检索
+    context: str | None = None       # 显式给则跳过 RAG 检索
+    session_id: str | None = None    # 给定则按其持久化多轮对话历史(LangGraph checkpointer)
 
 
 class UploadReq(BaseModel):
@@ -60,8 +61,8 @@ def analyze_doc(req: AnalyzeReq):
 
 @app.post("/chat")
 def chat_qa(req: ChatReq):
-    """问答:自动 RAG 检索注入,返回答案 + 来源。"""
-    r = analyze(req.question, context=req.context)
+    """问答:自动 RAG 检索注入,返回答案 + 来源;带 session_id 时多轮记忆。"""
+    r = analyze(req.question, context=req.context, session_id=req.session_id)
     if r["intent"] == "doc_analysis":   # 用户把文档发进了问答口,如实回路由结果
         return {"intent": "doc_analysis", "report": r["report"]}
     return {"intent": "qa", "answer": r["answer"].get("result"),

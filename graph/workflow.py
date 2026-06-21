@@ -9,8 +9,10 @@
 - synthesis 等 4 个都完成后汇总成结构化报告(确定性合并,不再调模型)。
 """
 import operator
+import uuid
 from typing import Annotated, Optional, TypedDict
 
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, START, END
 
 from agents import route
@@ -43,6 +45,7 @@ class FinState(TypedDict, total=False):
     report: dict                               # synthesis 汇总产物
     answer: dict                               # qa 回答
     sources: list                              # qa 检索到的来源(doc_id+score)
+    history: Annotated[list, operator.add]     # 多轮对话历史(reducer 累加,checkpointer 按 thread 持久化)
 
 
 # ---------------- 节点 ----------------
@@ -62,7 +65,11 @@ def make_analyst_node(name: str):
 
 
 def qa_node(state: FinState) -> dict:
-    """问答流:未显式给 context 时,自动走 RAG 混合检索注入。"""
+    """问答流:注入多轮历史 + 未显式给 context 时自动 RAG 混合检索。
+
+    history 由 checkpointer 按 thread_id 持久化:本轮读到的是此前累计的对话,
+    回答后只把"本轮 user + assistant"追加回 history(reducer 累加)。
+    """
     ctx = state.get("context")
     sources = []
     if ctx is None:
@@ -72,7 +79,12 @@ def qa_node(state: FinState) -> dict:
             ctx = "\n\n".join(f"[{h['meta'].get('doc_id')}] {h['text']}" for h in hits) or None
         except Exception:
             ctx = None   # 知识库不可用/为空时退化为无检索问答
-    return {"answer": QA.run(state["text"], context=ctx), "sources": sources}
+    history = state.get("history", [])
+    result = QA.run(state["text"], context=ctx, history=history)
+    answer_text = result.get("result", {}).get("answer", "") if result.get("ok") else ""
+    turn = [{"role": "user", "content": state["text"]},
+            {"role": "assistant", "content": answer_text}]
+    return {"answer": result, "sources": sources, "history": turn}
 
 
 def synthesis_node(state: FinState) -> dict:
@@ -124,12 +136,20 @@ def build_graph():
         g.add_edge(a.name, "synthesis")   # 4 个分析都汇入 synthesis(自动 join)
     g.add_edge("synthesis", END)
     g.add_edge("qa", END)
-    return g.compile()
+    # MemorySaver:进程内按 thread_id 持久化 State(含 history),多轮问答的记忆载体。
+    # 生产可换 SqliteSaver/PostgresSaver(跨重启持久),接口不变。
+    return g.compile(checkpointer=MemorySaver())
 
 
 GRAPH = build_graph()
 
 
-def analyze(text: str, context: Optional[str] = None) -> dict:
-    """对外入口:与 Week2 agents.analyze 同签名,内部走 LangGraph。"""
-    return GRAPH.invoke({"text": text, "context": context, "analyses": []})
+def analyze(text: str, context: Optional[str] = None, session_id: Optional[str] = None) -> dict:
+    """对外入口:与 Week2 agents.analyze 同签名,内部走 LangGraph。
+
+    session_id:给定则按其作 thread_id 持久化对话历史(多轮记忆);
+    不给则用一次性 thread,单轮独立(文档分析/无会话问答)。
+    """
+    thread_id = session_id or uuid.uuid4().hex
+    config = {"configurable": {"thread_id": thread_id}}
+    return GRAPH.invoke({"text": text, "context": context, "analyses": []}, config)

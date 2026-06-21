@@ -22,13 +22,15 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "http://localhost:11434/v1")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "ollama")        # Ollama 不校验,占位即可
 
 
-def _messages(system: str, user: str) -> list[dict]:
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+def _messages(system: str, user: str, history=None) -> list[dict]:
+    """system + 可选多轮历史(list[{"role","content"}]) + 当前 user。"""
+    return [{"role": "system", "content": system}, *(history or []),
+            {"role": "user", "content": user}]
 
 
 # ---------------- ollama 原生 ----------------
-def _ollama_chat(system, user, model, json_mode, temperature, timeout) -> str:
-    payload = {"model": model, "messages": _messages(system, user),
+def _ollama_chat(system, user, model, json_mode, temperature, timeout, history) -> str:
+    payload = {"model": model, "messages": _messages(system, user, history),
                "stream": False, "options": {"temperature": temperature}}
     if json_mode:
         payload["format"] = "json"
@@ -37,8 +39,8 @@ def _ollama_chat(system, user, model, json_mode, temperature, timeout) -> str:
     return r.json()["message"]["content"]
 
 
-def _ollama_stream(system, user, model, temperature, timeout):
-    payload = {"model": model, "messages": _messages(system, user),
+def _ollama_stream(system, user, model, temperature, timeout, history):
+    payload = {"model": model, "messages": _messages(system, user, history),
                "stream": True, "options": {"temperature": temperature}}
     with requests.post(OLLAMA_URL, json=payload, stream=True, timeout=timeout) as r:
         r.raise_for_status()
@@ -54,8 +56,8 @@ def _ollama_stream(system, user, model, temperature, timeout):
 
 
 # ---------------- OpenAI 兼容 ----------------
-def _openai_payload(system, user, model, temperature, json_mode, stream):
-    p = {"model": model, "messages": _messages(system, user),
+def _openai_payload(system, user, model, temperature, json_mode, stream, history):
+    p = {"model": model, "messages": _messages(system, user, history),
          "temperature": temperature, "stream": stream}
     if json_mode:
         p["response_format"] = {"type": "json_object"}
@@ -66,17 +68,17 @@ def _openai_headers():
     return {"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"}
 
 
-def _openai_chat(system, user, model, json_mode, temperature, timeout) -> str:
+def _openai_chat(system, user, model, json_mode, temperature, timeout, history) -> str:
     r = requests.post(f"{OPENAI_BASE_URL}/chat/completions",
-                      json=_openai_payload(system, user, model, temperature, json_mode, False),
+                      json=_openai_payload(system, user, model, temperature, json_mode, False, history),
                       headers=_openai_headers(), timeout=timeout)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
 
-def _openai_stream(system, user, model, temperature, timeout):
+def _openai_stream(system, user, model, temperature, timeout, history):
     with requests.post(f"{OPENAI_BASE_URL}/chat/completions",
-                       json=_openai_payload(system, user, model, temperature, False, True),
+                       json=_openai_payload(system, user, model, temperature, False, True, history),
                        headers=_openai_headers(), stream=True, timeout=timeout) as r:
         r.raise_for_status()
         for line in r.iter_lines():
@@ -96,19 +98,20 @@ def _openai_stream(system, user, model, temperature, timeout):
 
 # ---------------- 对外:与原签名一致 ----------------
 def chat(system: str, user: str, *, model: str | None = None, json_mode: bool = False,
-         temperature: float = 0.2, timeout: int = 120) -> str:
-    """单轮对话。json_mode=True 强制返回合法 JSON。model=None 用默认 MODEL。"""
+         temperature: float = 0.2, timeout: int = 120, history=None) -> str:
+    """单轮/多轮对话。history 给定时注入到 system 与 user 之间(多轮记忆)。
+    json_mode=True 强制返回合法 JSON。model=None 用默认 MODEL。"""
     model = model or MODEL
     if BACKEND == "openai":
-        return _openai_chat(system, user, model, json_mode, temperature, timeout)
-    return _ollama_chat(system, user, model, json_mode, temperature, timeout)
+        return _openai_chat(system, user, model, json_mode, temperature, timeout, history)
+    return _ollama_chat(system, user, model, json_mode, temperature, timeout, history)
 
 
 def chat_stream(system: str, user: str, *, model: str | None = None,
-                temperature: float = 0.2, timeout: int = 120):
-    """流式单轮对话,逐块 yield 文本(供 API 流式输出)。"""
+                temperature: float = 0.2, timeout: int = 120, history=None):
+    """流式单轮/多轮对话,逐块 yield 文本(供 API 流式输出)。"""
     model = model or MODEL
     if BACKEND == "openai":
-        yield from _openai_stream(system, user, model, temperature, timeout)
+        yield from _openai_stream(system, user, model, temperature, timeout, history)
     else:
-        yield from _ollama_stream(system, user, model, temperature, timeout)
+        yield from _ollama_stream(system, user, model, temperature, timeout, history)

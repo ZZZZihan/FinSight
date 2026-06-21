@@ -9,6 +9,7 @@
     .venv/bin/python frontend/app.py                # 再起本前端
 """
 import os
+import uuid
 
 import gradio as gr
 import requests
@@ -100,16 +101,18 @@ def analyze(text: str) -> str:
 
 
 # ---------------- Tab2:金融问答 ----------------
-def chat(message: str, history: list) -> tuple:
+def chat(message: str, history: list, session_id: str) -> tuple:
     message = (message or "").strip()
     if not message:
-        return history, ""
+        return history, "", session_id
+    if not session_id:                       # 每个会话一个 thread_id,多轮记忆的 key
+        session_id = uuid.uuid4().hex
     history = history + [{"role": "user", "content": message}]
     try:
-        r = _post("/chat", {"question": message})
+        r = _post("/chat", {"question": message, "session_id": session_id})
     except Exception:
         history.append({"role": "assistant", "content": _backend_down()})
-        return history, ""
+        return history, "", session_id
     if r.get("intent") == "doc_analysis":   # 用户把文档发进了问答口
         reply = "*(检测为文档,已走分析流)*\n\n" + _render_report(r.get("report", {}))
     else:
@@ -121,7 +124,7 @@ def chat(message: str, history: list) -> tuple:
             )
             reply += f"\n\n**📚 参考来源（{len(sources)}）**\n\n{src}"
     history.append({"role": "assistant", "content": reply})
-    return history, ""
+    return history, "", session_id
 
 
 # ---------------- Tab3:知识库上传 ----------------
@@ -169,14 +172,15 @@ def build():
             analyze_btn.click(analyze, inputs=doc_in, outputs=report_out)
 
         with gr.Tab("金融问答"):
-            chatbot = gr.Chatbot(height=420, label="对话（RAG 自动检索）")
+            sess = gr.State(None)   # 本会话 thread_id;清空时重置 → 新会话、新记忆
+            chatbot = gr.Chatbot(height=420, label="对话（多轮记忆 + RAG 自动检索）")
             q_in = gr.Textbox(label="问题", placeholder="如:市盈率和市净率的区别？")
             with gr.Row():
                 send_btn = gr.Button("发送", variant="primary")
                 clear_btn = gr.Button("清空")
-            send_btn.click(chat, inputs=[q_in, chatbot], outputs=[chatbot, q_in])
-            q_in.submit(chat, inputs=[q_in, chatbot], outputs=[chatbot, q_in])
-            clear_btn.click(lambda: ([], ""), outputs=[chatbot, q_in])
+            send_btn.click(chat, inputs=[q_in, chatbot, sess], outputs=[chatbot, q_in, sess])
+            q_in.submit(chat, inputs=[q_in, chatbot, sess], outputs=[chatbot, q_in, sess])
+            clear_btn.click(lambda: ([], "", None), outputs=[chatbot, q_in, sess])
 
         with gr.Tab("知识库上传"):
             up_out = gr.Markdown()

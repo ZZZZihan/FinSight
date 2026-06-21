@@ -141,7 +141,7 @@ finsight/
 - [x] **4.2** 实现 `training/evaluate.py`：ROUGE评估 + 对比基座模型（见 EVAL_REPORT.md）
 - [ ] **4.3** 整理 `notebooks/03_evaluation.ipynb`：可视化评估结果
 - [x] **4.4** 编写 GitHub README（含架构图、快速启动、接口、评估结论）
-- [~] **4.5** HF Spaces 部署件就绪（`Dockerfile`+`app.py` 单进程+README front-matter），推理改可配置 OpenAI 兼容端点;实际建 Space + 推送待用户带账号操作
+- [~] **4.5** HF Spaces:Space 已建 + 代码已推送(`Maggei/finsight`,Docker SDK,正在构建);部署件 `Dockerfile`+`app.py` 单进程 + README front-matter,推理走可配置 OpenAI 兼容端点。**仅差最后一步:设 secrets(OPENAI_BASE_URL/API_KEY/MODEL_BASE/MODEL_FT)接托管 Qwen 端点 —— 暂跳过,待用户备好端点**
 - [ ] **4.6** 整理简历项目描述（突出LangGraph/RAG/微调关键词）
 
 ---
@@ -275,6 +275,27 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
     上传新文档库 5→6 块、顶栏刷新、随即问答命中新 doc（验证 `refresh_retriever`）；后端不可达时 UI 友好降级不崩
   - 踩坑：gradio 6 移除 `Chatbot(type=...)` 且默认 sanitize HTML（`<details>` 被剥）→去掉 type、来源改纯 markdown；
     `/chat` 的 `answer` 是 `{"answer": "..."}` 嵌套 dict 不是裸字符串→加 `_answer_text()` 安全取值
+
+### 2026-06-21
+- [x] **Week2.3 真实研报 PDF 入库**：`rag/indexer.py:read_pdf`（pypdf,支持路径/上传流,扫描件无文本层跳过）+ 三条入库路径——
+  CLI 批量 `rag/ingest.py`（默认入 `rag/knowledge_base/`,`--reset` 可清空)、API `POST /upload/pdf`、前端「知识库上传」Tab 直传;
+  实测样例 PDF→24 块、检索命中、计数刷新;`*.pdf` gitignore,seed 仍作回退
+- [x] **Week4.5 可配置推理后端 + HF Spaces 部署件**：
+  - `agents/llm.py`/`rag/embed.py` 加 env 驱动 OpenAI 兼容后端(`LLM_BACKEND`/`EMBED_BACKEND=openai`,纯 requests 无新依赖),
+    模型名 env 化(`MODEL_BASE`/`MODEL_FT`);默认仍 Ollama,零回归
+  - **验证手法**:Ollama 自带 `/v1`,把 openai 模式指回本机 `/v1` → chat(JSON)/流式/1024维 embeddings 全通;
+    再以完整部署配置起 `app.py` 跑 `/chat`,答案+RAG 来源正确
+  - `app.py`(单进程:线程起 FastAPI + 前台 Gradio,空库自动 seed)+ `Dockerfile`(Docker SDK,7860)+ `.dockerignore` + README front-matter
+  - **已建 Space 并推送**:`Maggei/finsight`(公开,Docker SDK,构建中);推送前剔除 `notes/`(个人面试笔记)走临时 space-deploy 分支
+  - 踩坑:HF 要求 YAML front-matter 在 README 最顶部,注释置前会"missing yaml metadata"→挪到第一行
+  - **仅差 secrets**(接托管 Qwen 端点)→ 本次暂跳过,待用户备好端点;微调 `finsight-qwen` 仅本地 GGUF,上 Space 需自托管否则 `MODEL_FT` 退 base
+- [x] **多轮对话 Memory**(JD 考点:LangGraph State 持久化 + 多轮历史):
+  - `graph/workflow.py` 加 `MemorySaver` checkpointer + `history`(operator.add reducer);`analyze(session_id=...)` 按 thread_id 持久化,
+    不给 session 则用一次性 thread(文档分析/无会话问答互不串)
+  - `qa_node` 读累计 history 注入 LLM、回答后只追加本轮 user+assistant;`llm.chat`/`Agent.run` 加 `history` 透传(system 与 user 之间)
+  - API `/chat` 加 `session_id`;前端 `gr.State` 持会话 id,清空即重置→新记忆
+  - **验证**:同 session "我偏好低风险/股息"→下轮"我的偏好是?"准确召回;新 session 同问答"未说明"(对照成立);指代消解("它和市净率区别"→它=市盈率);doc 流无回归(4Agent 并行 4.1s)
+- [ ] 下一步：RAG Ragas 评估;HF secrets 待补(接托管端点后跑通 Space)
 
 ---
 

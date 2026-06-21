@@ -30,10 +30,10 @@ class Agent:
     system: str          # 系统提示词
     model: str | None = None  # 该 Agent 用哪个模型;None=默认 base。按验收结论分配
 
-    def run(self, text: str, context: str | None = None) -> dict:
-        """跑一次。context 给 QA 类 Agent 注入检索资料用(其余 Agent 不传)。"""
+    def run(self, text: str, context: str | None = None, history=None) -> dict:
+        """跑一次。context 给 QA 类 Agent 注入检索资料;history 给 QA 注入多轮对话历史。"""
         user = text if context is None else f"【参考资料】\n{context}\n\n【待分析文本】\n{text}"
-        raw = chat(self.system, user, model=self.model, json_mode=True)
+        raw = chat(self.system, user, model=self.model, json_mode=True, history=history)
         try:
             return {"agent": self.name, "ok": True, "result": extract_json(raw)}
         except (json.JSONDecodeError, ValueError, IndexError):
