@@ -113,7 +113,7 @@ finsight/
 
 - [x] **2.1** 实现 `rag/indexer.py`：分块 → bge-m3向量化 → ChromaDB存储（PDF解析待2.3补）
 - [x] **2.2** 实现 `rag/retriever.py`：BM25(jieba) + 语义 RRF混合检索
-- [~] **2.3** 知识库:当前用 `seed_corpus.py` 种子金融知识跑通链路；真实研报PDF入库待补
+- [x] **2.3** 知识库:`rag/indexer.py:read_pdf`(pypdf 解析,支持路径/上传流)入库三条路径——CLI 批量(`python -m rag.ingest`,默认入 `rag/knowledge_base/`)、API `POST /upload/pdf`、前端「知识库上传」Tab 直传 PDF;seed 仍作回退,扫描件(无文本层)跳过
 - [x] **2.4** 实现 `agents/router.py`：意图分类（文档分析 vs 问答）
 - [x] **2.5** 事件检测Agent（`analysts.py:EVENT`，并入声明式 Agent 基类）
 - [x] **2.6** 情感分析Agent（`analysts.py:SENTIMENT`，纯3分类）
@@ -137,11 +137,11 @@ finsight/
 ### Week 4 — 前端 + 评估 + 收尾
 > 目标：可展示的完整Demo，GitHub可直接运行
 
-- [ ] **4.1** 实现 `frontend/app.py`（Gradio界面）
-- [ ] **4.2** 实现 `training/evaluate.py`：ROUGE评估 + 对比基座模型
+- [x] **4.1** 实现 `frontend/app.py`（Gradio界面，纯 HTTP 客户端接 FastAPI，三 Tab）
+- [x] **4.2** 实现 `training/evaluate.py`：ROUGE评估 + 对比基座模型（见 EVAL_REPORT.md）
 - [ ] **4.3** 整理 `notebooks/03_evaluation.ipynb`：可视化评估结果
-- [ ] **4.4** 编写 GitHub README（含架构图、快速启动、Demo截图）
-- [ ] **4.5** 部署到 Hugging Face Spaces（免费）
+- [x] **4.4** 编写 GitHub README（含架构图、快速启动、接口、评估结论）
+- [~] **4.5** HF Spaces 部署件就绪（`Dockerfile`+`app.py` 单进程+README front-matter），推理改可配置 OpenAI 兼容端点;实际建 Space + 推送待用户带账号操作
 - [ ] **4.6** 整理简历项目描述（突出LangGraph/RAG/微调关键词）
 
 ---
@@ -265,6 +265,16 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   `/health` `/analyze` `/chat` `/chat/stream`(流式) `/upload`(入库即刷新检索器) 五接口端到端实测通过;
   全请求统一经 LangGraph 执行,同步图调用走 FastAPI 线程池并发;新增依赖 fastapi+uvicorn
 - [ ] 下一步：Week4 Gradio 前端 + README + 部署；Week2 2.3 真实研报PDF入库；给 RAG 补 Ragas 评估
+
+### 2026-06-17
+- [x] **Week4.1 Gradio 前端落地**（`frontend/app.py`，~130 行，纯 HTTP 客户端经 `requests` 调 FastAPI，
+  不 import graph/agents/rag，保持前后端分离便于 HF Spaces 部署；`gradio>=5`，实测装到 gradio 6.18/py3.14）：
+  - 三 Tab + 顶栏健康检查：**研报分析**（`/analyze`→结构化报告：事件表/情感+依据/摘要+要点/行业主题实体）、
+    **金融问答**（`/chat`→答案 + 参考来源 doc_id/score，取非流式以展示 RAG 来源引用）、**知识库上传**（`/upload`→回显块数并刷新顶栏）
+  - 端到端实测通过：analyze 渲染贵州茅台业绩报告无 failed；chat 问 PE/PB 答案合理且来源命中 PE→PB→ROE→现金流；
+    上传新文档库 5→6 块、顶栏刷新、随即问答命中新 doc（验证 `refresh_retriever`）；后端不可达时 UI 友好降级不崩
+  - 踩坑：gradio 6 移除 `Chatbot(type=...)` 且默认 sanitize HTML（`<details>` 被剥）→去掉 type、来源改纯 markdown；
+    `/chat` 的 `answer` 是 `{"answer": "..."}` 嵌套 dict 不是裸字符串→加 `_answer_text()` 安全取值
 
 ---
 

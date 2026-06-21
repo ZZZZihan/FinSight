@@ -12,7 +12,7 @@
 
 启动:.venv/bin/uvicorn api.main:app --port 8000
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -20,7 +20,7 @@ from agents.analysts import QA
 from agents.llm import chat_stream
 from graph import analyze
 from graph.workflow import get_retriever, refresh_retriever
-from rag import KnowledgeBase
+from rag import KnowledgeBase, read_pdf
 
 app = FastAPI(title="FinSight", description="金融研报多Agent分析系统", version="0.1")
 
@@ -93,3 +93,17 @@ def upload(req: UploadReq):
     n = kb.add(req.doc_id, req.text, meta={"source": "upload"})
     refresh_retriever()
     return {"doc_id": req.doc_id, "chunks_added": n, "kb_total": kb.count()}
+
+
+@app.post("/upload/pdf")
+async def upload_pdf(file: UploadFile):
+    """上传研报 PDF 入库:解析文本层 → 切块 → 入库 → 刷新检索器。doc_id 取文件名。"""
+    doc_id = (file.filename or "uploaded").rsplit(".", 1)[0]
+    text = read_pdf(file.file)   # 直接读上传流,不落盘
+    if not text.strip():
+        return {"doc_id": doc_id, "chunks_added": 0,
+                "error": "无文本层(可能是扫描件),未入库"}
+    kb = KnowledgeBase()
+    n = kb.add(doc_id, text, meta={"source": "pdf", "file": file.filename})
+    refresh_retriever()
+    return {"doc_id": doc_id, "chunks_added": n, "kb_total": kb.count()}

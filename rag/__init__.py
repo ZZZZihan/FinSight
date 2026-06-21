@@ -5,11 +5,11 @@
 - HybridRetriever   BM25 + 语义 RRF 融合检索
 - build_seed_kb()   用种子语料重建知识库(demo / 首次初始化)
 """
-from .indexer import KnowledgeBase, chunk_text
+from .indexer import KnowledgeBase, chunk_text, read_pdf
 from .retriever import HybridRetriever
 from .seed_corpus import SEED
 
-__all__ = ["KnowledgeBase", "HybridRetriever", "chunk_text", "build_seed_kb", "SEED"]
+__all__ = ["KnowledgeBase", "HybridRetriever", "chunk_text", "read_pdf", "build_seed_kb", "SEED"]
 
 
 def build_seed_kb() -> KnowledgeBase:

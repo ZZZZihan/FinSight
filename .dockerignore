@@ -1,0 +1,15 @@
+.git/
+.venv/
+.venv-merge/
+.models/
+output/
+data/raw/
+data/processed/
+rag/.chroma/
+rag/knowledge_base/*.pdf
+__pycache__/
+**/__pycache__/
+*.pyc
+notes/
+training/
+.DS_Store

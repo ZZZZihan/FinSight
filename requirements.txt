@@ -7,7 +7,9 @@ requests>=2.32
 chromadb>=1.5            # 向量库
 rank-bm25>=0.2           # BM25 词法检索
 jieba>=0.42             # 中文分词
+pypdf>=4.0              # 研报 PDF 解析入库
 langgraph>=1.2          # 多 Agent 状态机编排
 fastapi>=0.137          # 接口层
 uvicorn[standard]>=0.49 # ASGI 服务器
+gradio>=5               # 前端(纯 HTTP 客户端,调 FastAPI)
 # numpy 由 chromadb 依赖带入

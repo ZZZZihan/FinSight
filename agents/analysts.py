@@ -3,11 +3,14 @@
 提示词与微调任务对齐(FinCUGE 事件抽取/情感3分类/摘要/分类关系 + BAAI 金融问答),
 这样换上 LoRA 微调模型后能直接发挥训练效果。每个 Agent 都要求返回固定 JSON 结构。
 """
+import os
+
 from .base import Agent
 
 # 微调模型:按 before/after 验收结论(training/EVAL_REPORT.md),结构化任务用微调,
 # qa 退化故保留 base。实测微调在这些 JSON schema prompt 上合法率 12/12,无"对齐税"。
-FT = "finsight-qwen"
+# 部署到托管端点时用 MODEL_FT 映射到端点上实际的模型名(没托管微调就设成与 base 同名)。
+FT = os.getenv("MODEL_FT", "finsight-qwen")
 
 EVENT = Agent(
     name="event", label="事件检测", model=FT,

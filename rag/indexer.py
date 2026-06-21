@@ -14,6 +14,22 @@ CHROMA_DIR = str(Path(__file__).parent / ".chroma")
 COLLECTION = "finsight"
 
 
+def read_pdf(source) -> str:
+    """抽取 PDF 文本(逐页 extract_text 拼接)。
+
+    source 可为路径,也可为二进制文件流(API 上传走流,不落盘)。
+    仅支持带文本层的 PDF;扫描件(纯图片)抽不出文字,需 OCR(暂不支持)。
+    研报抽取常见整页硬换行,这里逐页 strip、丢空页、压缩 3+ 连续换行,
+    其余交给 chunk_text 重新聚合成块。
+    """
+    from pypdf import PdfReader
+
+    reader = PdfReader(source if hasattr(source, "read") else str(source))
+    pages = [(p.extract_text() or "").strip() for p in reader.pages]
+    text = "\n\n".join(p for p in pages if p)
+    return re.sub(r"\n{3,}", "\n\n", text)
+
+
 def chunk_text(text: str, size: int = 300, overlap: int = 50) -> list[str]:
     """先按段落聚合到 size 上限,过长段落再按字数硬切(中文按字符)。"""
     text = re.sub(r"\n{2,}", "\n", text.strip())
