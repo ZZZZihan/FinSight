@@ -1,4 +1,3 @@
-<!-- 下面的 YAML 供 Hugging Face Spaces 读取(Docker SDK);GitHub 会把它渲染成表格,可忽略。 -->
 ---
 title: FinSight
 emoji: 📈
@@ -8,6 +7,8 @@ sdk: docker
 app_port: 7860
 pinned: false
 ---
+
+<!-- 上面的 YAML 供 Hugging Face Spaces 读取(Docker SDK,必须在文件最顶部);GitHub 会渲染成表格,可忽略。 -->
 
 # FinSight · 金融研报多Agent分析系统
 
