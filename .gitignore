@@ -26,5 +26,8 @@ rag/.chroma/
 # 研报 PDF 知识库（大 / 版权，不进 git；保留目录与 README）
 rag/knowledge_base/*.pdf
 
+# 个人面试笔记（仅本地保留，不进公开仓库）
+notes/
+
 # 系统
 .DS_Store
