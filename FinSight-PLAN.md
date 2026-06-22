@@ -295,7 +295,11 @@ FINFE输出表述不统一（"中性。"/"所属情感是中性。"）。
   - `qa_node` 读累计 history 注入 LLM、回答后只追加本轮 user+assistant;`llm.chat`/`Agent.run` 加 `history` 透传(system 与 user 之间)
   - API `/chat` 加 `session_id`;前端 `gr.State` 持会话 id,清空即重置→新记忆
   - **验证**:同 session "我偏好低风险/股息"→下轮"我的偏好是?"准确召回;新 session 同问答"未说明"(对照成立);指代消解("它和市净率区别"→它=市盈率);doc 流无回归(4Agent 并行 4.1s)
-- [ ] 下一步：RAG Ragas 评估;HF secrets 待补(接托管端点后跑通 Space)
+- [x] **RAG 评估**(`rag/evaluate.py`,复刻 Ragas 四指标,纯 requests + LLM-judge):
+  - 不用 ragas 库:0.4.3 硬 import langchain 旧版 `ChatVertexAI`,与运行时 langgraph 1.2(langchain 1.3)冲突,降级会动核心依赖 → 按指标定义自实现,口径对齐
+  - 指标:context_recall / context_precision(MRR)/ faithfulness(LLM-judge 防编造)/ answer_relevancy;种子语料 8 题 + **域外3题 + 编造探针**做区分性对照
+  - 结果:域内 recall/MRR/relev=1.0、faithfulness 0.875(1 条 judge 误判);**域外 faithfulness=0、探针=0** → 证明指标能区分、judge 非橡皮图章(印证 LLM-judge 噪声)
+- [ ] 下一步：HF secrets 待补(接托管端点后跑通 Space);可选 评估可视化 notebook / 简历描述
 
 ---
 

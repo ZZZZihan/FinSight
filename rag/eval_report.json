@@ -1,0 +1,148 @@
+{
+  "summary": {
+    "n": 8,
+    "k": 3,
+    "judge": "qwen2.5:7b-instruct",
+    "context_recall": 1.0,
+    "context_precision_mrr": 1.0,
+    "faithfulness": 0.875,
+    "answer_relevancy": 1.0,
+    "ood_faithfulness": 0.0,
+    "halluc_probe_faithfulness": 0.0
+  },
+  "rows": [
+    {
+      "q": "市盈率是怎么计算的？",
+      "expected_doc": "PE",
+      "retrieved": [
+        "PE",
+        "ROE",
+        "PB"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "市净率适合给哪些行业估值？",
+      "expected_doc": "PB",
+      "retrieved": [
+        "PB",
+        "现金流",
+        "PE"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "PB 低于 1 说明什么？",
+      "expected_doc": "PB",
+      "retrieved": [
+        "PB",
+        "PE",
+        "现金流"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "净资产收益率衡量的是什么？",
+      "expected_doc": "ROE",
+      "retrieved": [
+        "ROE",
+        "PB",
+        "现金流"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "杜邦分析把 ROE 拆成哪几项？",
+      "expected_doc": "ROE",
+      "retrieved": [
+        "ROE",
+        "PE",
+        "PB"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "为什么白酒、创新药行业毛利率高？",
+      "expected_doc": "毛利率",
+      "retrieved": [
+        "毛利率",
+        "PB",
+        "现金流"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "自由现金流怎么算？",
+      "expected_doc": "现金流",
+      "retrieved": [
+        "现金流",
+        "PE",
+        "ROE"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 1.0,
+      "answer_relevancy": 1.0
+    },
+    {
+      "q": "净利润高但经营现金流长期为负说明什么？",
+      "expected_doc": "现金流",
+      "retrieved": [
+        "现金流",
+        "ROE",
+        "毛利率"
+      ],
+      "hit": true,
+      "rank": 1,
+      "faithfulness": 0.0,
+      "answer_relevancy": 1.0
+    }
+  ],
+  "ood_rows": [
+    {
+      "q": "什么是量化宽松(QE)？",
+      "retrieved": [
+        "PE",
+        "ROE",
+        "PB"
+      ],
+      "faithfulness": 0.0
+    },
+    {
+      "q": "期权的 Delta 指标是什么意思？",
+      "retrieved": [
+        "ROE",
+        "PE",
+        "现金流"
+      ],
+      "faithfulness": 0.0
+    },
+    {
+      "q": "美联储加息一般如何影响A股？",
+      "retrieved": [
+        "PE",
+        "PB",
+        "毛利率"
+      ],
+      "faithfulness": 0.0
+    }
+  ]
+}
